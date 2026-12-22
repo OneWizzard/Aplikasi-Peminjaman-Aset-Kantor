@@ -2,6 +2,7 @@ package com.kantor.aset.repository;
 
 import com.kantor.aset.entity.LoanRequest;
 import com.kantor.aset.entity.LoanStatus;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,8 +12,10 @@ import java.util.List;
 
 public interface LoanRequestRepository extends JpaRepository<LoanRequest, Long> {
 
+    @EntityGraph(attributePaths = {"user", "asset"})
     List<LoanRequest> findAllByOrderByCreatedAtDesc();
 
+    @EntityGraph(attributePaths = {"user", "asset"})
     List<LoanRequest> findByUserIdOrderByCreatedAtDesc(Long userId);
 
     List<LoanRequest> findByAssetIdAndStatus(Long assetId, LoanStatus status);

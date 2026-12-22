@@ -128,7 +128,8 @@ class AssetBorrowingIntegrationTest {
         long assetId = objectMapper.readTree(assetRes.getResponse().getContentAsString()).get("id").asLong();
 
         // 0. Tanggal pinjam di masa lalu -> 400
-        LocalDate yesterday = LocalDate.now(ZoneId.of("Asia/Jakarta")).minusDays(1);
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Jakarta"));
+        LocalDate yesterday = today.minusDays(1);
         mockMvc.perform(post("/api/user/loans")
                         .header("Authorization", "Bearer " + budiToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -139,14 +140,14 @@ class AssetBorrowingIntegrationTest {
         mockMvc.perform(post("/api/user/loans")
                         .header("Authorization", "Bearer " + budiToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"assetId\":" + assetId + ",\"startDate\":\"2027-01-10\",\"endDate\":\"2027-01-08\",\"purpose\":\"Presentasi klien\"}"))
+                        .content("{\"assetId\":" + assetId + ",\"startDate\":\"" + today.plusDays(2) + "\",\"endDate\":\"" + today + "\",\"purpose\":\"Presentasi klien\"}"))
                 .andExpect(status().isBadRequest());
 
-        // 2. Budi mengajukan peminjaman valid (10 - 12 Jan 2027)
+        // 2. Budi mengajukan peminjaman valid mulai tepat hari ini (today .. today+2)
         MvcResult loanRes = mockMvc.perform(post("/api/user/loans")
                         .header("Authorization", "Bearer " + budiToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"assetId\":" + assetId + ",\"startDate\":\"2027-01-10\",\"endDate\":\"2027-01-12\",\"purpose\":\"Presentasi klien\"}"))
+                        .content("{\"assetId\":" + assetId + ",\"startDate\":\"" + today + "\",\"endDate\":\"" + today.plusDays(2) + "\",\"purpose\":\"Presentasi klien\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("MENUNGGU"))
                 .andReturn();
@@ -161,18 +162,18 @@ class AssetBorrowingIntegrationTest {
                 .andExpect(jsonPath("$.status").value("DISETUJUI"))
                 .andExpect(jsonPath("$.adminNote").value("Ambil di ruang GA"));
 
-        // 4. Siti mengajukan tanggal bentrok (11 - 14 Jan 2027) -> 400
+        // 4. Siti mengajukan tanggal bentrok (today+1 .. today+4) -> 400
         mockMvc.perform(post("/api/user/loans")
                         .header("Authorization", "Bearer " + sitiToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"assetId\":" + assetId + ",\"startDate\":\"2027-01-11\",\"endDate\":\"2027-01-14\",\"purpose\":\"Workshop tim\"}"))
+                        .content("{\"assetId\":" + assetId + ",\"startDate\":\"" + today.plusDays(1) + "\",\"endDate\":\"" + today.plusDays(4) + "\",\"purpose\":\"Workshop tim\"}"))
                 .andExpect(status().isBadRequest());
 
-        // 5. Siti mengajukan tanggal tidak bentrok (15 - 16 Jan 2027) -> 201
+        // 5. Siti mengajukan tanggal tidak bentrok (today+5 .. today+6) -> 201
         MvcResult sitiLoanRes = mockMvc.perform(post("/api/user/loans")
                         .header("Authorization", "Bearer " + sitiToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"assetId\":" + assetId + ",\"startDate\":\"2027-01-15\",\"endDate\":\"2027-01-16\",\"purpose\":\"Workshop tim\"}"))
+                        .content("{\"assetId\":" + assetId + ",\"startDate\":\"" + today.plusDays(5) + "\",\"endDate\":\"" + today.plusDays(6) + "\",\"purpose\":\"Workshop tim\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
         long sitiLoanId = objectMapper.readTree(sitiLoanRes.getResponse().getContentAsString()).get("id").asLong();
@@ -199,11 +200,11 @@ class AssetBorrowingIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DIKEMBALIKAN"));
 
-        // 9. Sekarang Siti bisa mengajukan di tanggal 11 - 14 Jan 2027 karena sudah dikembalikan
+        // 9. Sekarang Siti bisa mengajukan di tanggal today+1 .. today+4 karena sudah dikembalikan
         mockMvc.perform(post("/api/user/loans")
                         .header("Authorization", "Bearer " + sitiToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"assetId\":" + assetId + ",\"startDate\":\"2027-01-11\",\"endDate\":\"2027-01-14\",\"purpose\":\"Workshop ulang\"}"))
+                        .content("{\"assetId\":" + assetId + ",\"startDate\":\"" + today.plusDays(1) + "\",\"endDate\":\"" + today.plusDays(4) + "\",\"purpose\":\"Workshop ulang\"}"))
                 .andExpect(status().isCreated());
     }
 
@@ -222,10 +223,11 @@ class AssetBorrowingIntegrationTest {
         long assetId = objectMapper.readTree(assetRes.getResponse().getContentAsString()).get("id").asLong();
 
         // Dua pengajuan MENUNGGU pada tanggal bentrok
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Jakarta"));
         MvcResult budiRes = mockMvc.perform(post("/api/user/loans")
                         .header("Authorization", "Bearer " + budiToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"assetId\":" + assetId + ",\"startDate\":\"2027-03-01\",\"endDate\":\"2027-03-03\",\"purpose\":\"Liputan acara\"}"))
+                        .content("{\"assetId\":" + assetId + ",\"startDate\":\"" + today.plusDays(1) + "\",\"endDate\":\"" + today.plusDays(3) + "\",\"purpose\":\"Liputan acara\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
         long budiLoanId = objectMapper.readTree(budiRes.getResponse().getContentAsString()).get("id").asLong();
@@ -233,7 +235,7 @@ class AssetBorrowingIntegrationTest {
         MvcResult sitiRes = mockMvc.perform(post("/api/user/loans")
                         .header("Authorization", "Bearer " + sitiToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"assetId\":" + assetId + ",\"startDate\":\"2027-03-02\",\"endDate\":\"2027-03-04\",\"purpose\":\"Dokumentasi kantor\"}"))
+                        .content("{\"assetId\":" + assetId + ",\"startDate\":\"" + today.plusDays(2) + "\",\"endDate\":\"" + today.plusDays(4) + "\",\"purpose\":\"Dokumentasi kantor\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
         long sitiLoanId = objectMapper.readTree(sitiRes.getResponse().getContentAsString()).get("id").asLong();
