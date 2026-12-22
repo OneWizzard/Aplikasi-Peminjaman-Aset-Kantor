@@ -11,6 +11,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -123,6 +126,14 @@ class AssetBorrowingIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn();
         long assetId = objectMapper.readTree(assetRes.getResponse().getContentAsString()).get("id").asLong();
+
+        // 0. Tanggal pinjam di masa lalu -> 400
+        LocalDate yesterday = LocalDate.now(ZoneId.of("Asia/Jakarta")).minusDays(1);
+        mockMvc.perform(post("/api/user/loans")
+                        .header("Authorization", "Bearer " + budiToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"assetId\":" + assetId + ",\"startDate\":\"" + yesterday + "\",\"endDate\":\"" + yesterday + "\",\"purpose\":\"Presentasi klien\"}"))
+                .andExpect(status().isBadRequest());
 
         // 1. Tanggal kembali lebih awal dari tanggal pinjam -> 400
         mockMvc.perform(post("/api/user/loans")

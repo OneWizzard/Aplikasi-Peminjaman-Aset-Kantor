@@ -14,7 +14,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
@@ -42,6 +44,13 @@ public class LoanService {
 
     @Transactional
     public LoanResponse createLoan(User user, LoanCreateRequest request) {
+        if (request.startDate().isBefore(LocalDate.now(ZoneId.of("Asia/Jakarta")))) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Tanggal pinjam tidak boleh lebih awal dari hari ini"
+            );
+        }
+
         if (request.endDate().isBefore(request.startDate())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,

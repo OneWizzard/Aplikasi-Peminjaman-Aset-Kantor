@@ -24,9 +24,9 @@ export function Modal({ open, title, subtitle, tag, onClose, children, maxWidth 
       <div
         role="dialog"
         aria-modal="true"
-        className={`animate-modal-in w-full ${maxWidth} rounded-2xl border border-line bg-surface shadow-modal`}
+        className={`animate-modal-in flex max-h-[90vh] w-full ${maxWidth} flex-col rounded-2xl border border-line bg-surface shadow-modal`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-6 py-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-base font-medium text-ink">{title}</h3>
@@ -43,7 +43,7 @@ export function Modal({ open, title, subtitle, tag, onClose, children, maxWidth 
             <X size={16} strokeWidth={1.5} />
           </button>
         </div>
-        <div className="p-6">{children}</div>
+        <div className="overflow-y-auto p-6">{children}</div>
       </div>
     </div>
   );

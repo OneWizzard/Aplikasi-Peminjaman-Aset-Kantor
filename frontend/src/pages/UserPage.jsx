@@ -2,11 +2,21 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { apiRequest } from '../api/client';
 import { AssetTag, Banner, StatusBadge } from '../components/Ui';
+import { DateRangePicker } from '../components/DateRangePicker';
 import { Modal } from '../components/Modal';
 import { Navbar } from '../components/Navbar';
 import { formatDate, hasDateOverlap } from '../utils/format';
 
+function getTodayIso() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export function UserPage() {
+  const today = getTodayIso();
   const [assets, setAssets] = useState([]);
   const [loans, setLoans] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -81,6 +91,11 @@ export function UserPage() {
 
     if (!startDate || !endDate || !purpose.trim()) {
       setFormError('Tanggal pinjam, tanggal kembali, dan keperluan wajib diisi');
+      return;
+    }
+
+    if (startDate < today) {
+      setFormError('Tanggal pinjam tidak boleh lebih awal dari hari ini');
       return;
     }
 
@@ -351,32 +366,24 @@ export function UserPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-2 block text-xs font-medium text-ink-secondary">
-                Tanggal pinjam
-              </label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="h-10 w-full rounded-lg border border-line-strong bg-surface px-3 font-mono text-sm text-ink transition-colors hover:border-ink/30"
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-xs font-medium text-ink-secondary">
-                Tanggal kembali
-              </label>
-              <input
-                type="date"
-                min={startDate || undefined}
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="h-10 w-full rounded-lg border border-line-strong bg-surface px-3 font-mono text-sm text-ink transition-colors hover:border-ink/30"
-              />
-            </div>
-          </div>
+          <DateRangePicker
+            startDate={startDate}
+            endDate={endDate}
+            minDate={today}
+            bookedRanges={selectedAsset?.activeBookings || []}
+            onChange={(nextStart, nextEnd) => {
+              setStartDate(nextStart);
+              setEndDate(nextEnd);
+              setFormError('');
+            }}
+            onConflict={(conflict) =>
+              setFormError(
+                `Rentang melewati tanggal yang sedang dipinjam (${formatDate(
+                  conflict.startDate
+                )} – ${formatDate(conflict.endDate)})`
+              )
+            }
+          />
 
           <div>
             <label className="mb-2 block text-xs font-medium text-ink-secondary">Keperluan</label>
